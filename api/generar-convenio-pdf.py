@@ -271,9 +271,9 @@ def crear_convenio_pdf_2027(numero_convenio, cliente, fecha, tarifas, año_vigen
 
     # 03 Servicios
     st += seccion('03', 'SERVICIOS INCLUIDOS')
-    sv = Table([[Paragraph(t, S['svc']) for t in ('Wi-Fi de alta velocidad gratuito',
-                                                  'Sala de reuniones y espacio de trabajo para hasta 12 personas',
-                                                  'Estacionamiento gratuito')]], colWidths=[V_CW / 3] * 3)
+    sv = Table([[Paragraph(t, S['svc']) for t in ('Wi-Fi de alta velocidad',
+                                                  'Estacionamiento 24/7',
+                                                  'Café matutino en el Lobby')]], colWidths=[V_CW / 3] * 3)
     sv.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), V_FONDO), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
                             ('TOPPADDING', (0, 0), (-1, -1), 8), ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
                             ('LINEAFTER', (0, 0), (1, -1), 0.5, V_BORDE), ('LINEABOVE', (0, 0), (-1, 0), 2, V_VERDE)]))
