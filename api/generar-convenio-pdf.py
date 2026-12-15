@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler
 import json
 import base64
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen import canvas
@@ -200,8 +200,13 @@ def crear_convenio_pdf_2027(numero_convenio, cliente, fecha, tarifas, año_vigen
     empresa = esc(cliente.get('empresa', 'Empresa'))
     correo = esc(cliente.get('email', '') or '')
     d = datetime.strptime(fecha, '%Y-%m-%d')
-    fecha_txt = f"{d.day:02d} de {MESES_ES[d.month - 1]} de {d.year}"
-    vigencia_txt = f"1 feb – 31 dic {año_vigencia}" if desde_txt else f"Hasta el 31 ene {d.year}"
+    # Fecha del documento = día del envío (hora de México, UTC-6 sin horario de verano); `fecha` solo elige plantilla/tarifas
+    hoy = datetime.now(timezone(timedelta(hours=-6)))
+    fecha_txt = f"{hoy.day:02d} de {MESES_ES[hoy.month - 1]} de {hoy.year}"
+    if desde_txt:
+        vig_label, vigencia_txt = 'Vigencia de tarifas a partir de:', desde_txt
+    else:  # enero 2027: documento 2027 con tarifas 2026
+        vig_label, vigencia_txt = 'Vigencia de tarifas', f"Hasta el 31 ene {d.year}"
 
     buf = BytesIO()
     doc = BaseDocTemplate(buf, pagesize=letter, leftMargin=V_MLR, rightMargin=V_MLR,
@@ -215,7 +220,7 @@ def crear_convenio_pdf_2027(numero_convenio, cliente, fecha, tarifas, año_vigen
     st += [TxtNegrita(f"CONVENIO {'VILLAS' if villas else 'HOTEL'} {anio}", fuente, 18, V_TEXTO, 'center'),
            Paragraph('Avanta Hotel &amp; Villas', S['sub'])]
     info = Table([[Paragraph('No. Convenio', S['nc']), Paragraph('Fecha del documento', S['nc']),
-                   Paragraph('Vigencia de tarifas', S['nc'])],
+                   Paragraph(vig_label, S['nc'])],
                   [Paragraph(esc(str(numero_convenio)), S['ncb']), Paragraph(fecha_txt, S['ncb']),
                    Paragraph(vigencia_txt, S['ncb'])]], colWidths=[V_CW / 3] * 3)
     info.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), V_VERDE_CLARO), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
@@ -290,9 +295,8 @@ def crear_convenio_pdf_2027(numero_convenio, cliente, fecha, tarifas, año_vigen
     # Cierre y firmas (juntos, para que no se separen entre páginas)
     firmas = Table([['', '', ''], [Paragraph('Ricardo Peña Covarrubias', S['sig']), '', Paragraph(nombre, S['sig'])],
                     [Paragraph('Avanta Hotel &amp; Villas', S['mut']), '', Paragraph(empresa, S['mut'])]],
-                   colWidths=[V_CW / 2 - 30, 60, V_CW / 2 - 30], rowHeights=[22, None, None])
-    firmas.setStyle(TableStyle([('LINEABOVE', (0, 1), (0, 1), 0.8, V_TEXTO), ('LINEABOVE', (2, 1), (2, 1), 0.8, V_TEXTO),
-                                ('TOPPADDING', (0, 1), (-1, 1), 4)]))
+                   colWidths=[V_CW / 2 - 30, 60, V_CW / 2 - 30], rowHeights=[8, None, None])
+    firmas.setStyle(TableStyle([('TOPPADDING', (0, 1), (-1, 1), 4)]))  # sin línea de firma: se considera firmado
     st.append(KeepTogether([Spacer(1, 4), Paragraph('Agradecemos su confianza.', S['ctr']), Spacer(1, 6), firmas]))
 
     doc.build(st)
