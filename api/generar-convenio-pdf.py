@@ -220,6 +220,11 @@ def crear_convenio_pdf(numero_convenio, cliente, fecha, tarifas=None, año_vigen
     )
     y -= 13
 
+    if desde_txt:  # plantilla 2027: aviso visible de inicio de precios
+        c.setFont(fuente, 12)
+        c.drawString(LEFT, y, f"Nota: los precios aplican a partir del {desde_txt}.")
+        y -= 20
+
     # ════════════════════════════════════════════════════════════
     #  HELPER: bloque de tarifas con columna de precios alineada
     # ════════════════════════════════════════════════════════════
@@ -330,7 +335,7 @@ def crear_convenio_pdf(numero_convenio, cliente, fecha, tarifas=None, año_vigen
     #  DESPEDIDA
     # ════════════════════════════════════════════════════════════
     c.drawString(LEFT, y, 'Agradecemos su confianza.')
-    y -= 50
+    y -= 28 if desde_txt else 50  # 2027: la nota de vigencia ocupa espacio, se compacta hasta la firma
 
     # ════════════════════════════════════════════════════════════
     #  FIRMAS  (dos columnas alineadas)
